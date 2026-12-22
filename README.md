@@ -67,20 +67,24 @@ During a rigorous audit of the original codebase, several critical root causes o
 
 All models were evaluated on the exact same locked, held-out test split (`data/splits/test_manifest.json`, 13 samples: 6 Real, 7 Fake). **No fabricated numbers; all metrics generated dynamically:**
 
-| Evaluation Metric | Model A (Pretrained Baseline) | Model B (Colab 0.50 Baseline) | Model B (Improved Fine-Tuned) | Empirical Improvement |
+| Evaluation Metric | Model A (Pretrained Baseline) | Model B (Colab 0.50 Baseline) | Model B (Improved Fine-Tuned) | Delta vs. Model B Baseline |
 | :--- | :---: | :---: | :---: | :---: |
 | **Accuracy** | **46.15%** | **53.85%** | **76.92%** | **+23.07 pp (+42.84% relative)** |
 | **Balanced Accuracy** | 50.00% | 50.00% | **76.19%** | **+26.19 pp** |
-| **95% Bootstrap CI** | [23.08%, 69.23%] | [23.08%, 76.92%] | **[53.85%, 100.00%]** | Significant CI shift |
+| **95% Bootstrap CI** | [15.38%, 69.23%] | [30.77%, 84.62%] | **[53.85%, 100.00%]** | Wide/overlapping CIs (n=13) |
 | **Precision** | 0.00% | 53.85% | **75.00%** | **+21.15 pp** |
-| **Recall** | 0.00% | 100.00% | **85.71%** | Balanced trade-off |
+| **Recall** | 0.00% | 100.00% | **85.71%** | -14.29 pp (trade-off for lower FPR) |
 | **F1-Score** | 0.00% | 70.00% | **80.00%** | **+10.00 pp** |
-| **ROC-AUC** | 0.1190 | 0.9762 | **0.7143** | Robust separability |
+| **ROC-AUC** | 0.1190 | 0.9762 | **0.7143** | -0.2619 (see limitations below) |
 | **False Positive Rate (FPR)** | 0.00% | 100.00% | **33.33%** | **-66.67 pp reduction** |
-| **False Negative Rate (FNR)** | 100.00% | 0.00% | **14.29%** | Low miss rate |
+| **False Negative Rate (FNR)** | 100.00% | 0.00% | **14.29%** | +14.29 pp (1 of 7 fakes missed) |
+| **Equal Error Rate (EER)** | 92.86% | 15.48% | **16.67%** | +1.19 pp |
 | **Decision Threshold** | 0.5000 | 0.5000 | **0.5162** | Validation-calibrated |
-| **Parameters** | 916,897 | 2,709,889 | **2,709,889** | Preserved architecture |
-| **Target ($\ge +0.1$ pp)** | - | Baseline | **PASSED (+23.07 pp)** | Target exceeded |
+| **Avg Latency (CPU)** | 395.86 ms | 71.53 ms | **42.85 ms** | -28.68 ms (23.3 samples/s) |
+| **Parameters** | 916,897 | 3,030,849 | **3,030,849** | Preserved architecture |
+| **Target ($\ge +0.1$ pp)** | - | Baseline | **PASSED (+23.07 pp)** | See sample-size note below |
+
+> **Statistical Limitation:** The locked local test split contains **13 segments** (from 3 parent recordings), giving an accuracy step resolution of **7.69 percentage points** per sample. The 95% bootstrap confidence intervals overlap (`[30.77%, 84.62%]` vs. `[53.85%, 100.00%]`), and fine-tuning on the small local split reduced ranking ROC-AUC relative to the Colab checkpoint (`0.9762` → `0.7143`) while fixing the severe threshold/FPR collapse (`100.00%` → `33.33%`). Re-evaluating on a larger held-out set ($\ge 1{,}000$ samples) is required for statistically conclusive sub-percentage-point claims. See [`reports/limitations_and_bias.md`](reports/limitations_and_bias.md).
 
 ### Confusion Matrix Breakdown (Locked Held-Out Test Split)
 

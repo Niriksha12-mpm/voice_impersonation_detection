@@ -6,10 +6,11 @@
   "system_environment": {
     "operating_system": "Windows 11 / Windows Server",
     "python_version": "3.14.3",
-    "torch_version": "2.13.0",
+    "torch_version": "2.13.0+cpu",
     "librosa_version": "1.0.0",
     "soundfile_version": "0.14.0",
-    "scikit_learn_version": "1.9.0"
+    "scikit_learn_version": "1.9.0",
+    "numpy_version": "2.5.2"
   },
   "model_architecture": {
     "class_name": "DeepfakeCNNBiLSTMClassifier",
@@ -23,7 +24,7 @@
     "pooling": "torch.mean(lstm_out, dim=1) over temporal sequence",
     "head": "Dropout(0.35) -> Linear(256, 64) -> ReLU -> Dropout(0.175) -> Linear(64, 1)",
     "output": "Raw unconstrained scalar logit for BCEWithLogitsLoss",
-    "total_parameters": 2709889
+    "total_parameters": 3030849
   },
   "feature_preprocessing": {
     "sample_rate_hz": 16000,
@@ -69,8 +70,11 @@
   "evaluation_results": {
     "held_out_test_samples": 13,
     "model_a_pretrained_accuracy_percent": 46.15,
+    "model_a_pretrained_accuracy_95ci": [15.38, 69.23],
     "model_b_colab_baseline_accuracy_percent": 53.85,
+    "model_b_colab_baseline_accuracy_95ci": [30.77, 84.62],
     "model_b_improved_accuracy_percent": 76.92,
+    "model_b_improved_accuracy_95ci": [53.85, 100.0],
     "model_b_improved_balanced_accuracy_percent": 76.19,
     "model_b_improved_f1_percent": 80.00,
     "model_b_improved_precision_percent": 75.00,
@@ -78,9 +82,9 @@
     "model_b_improved_roc_auc": 0.7143,
     "accuracy_delta_percentage_points": 23.07,
     "accuracy_relative_change_percent": 42.84,
-    "changed_predictions": "5 of 13 samples corrected from FAKE to REAL",
+    "changed_predictions": "5 of 13 samples changed from FAKE to REAL",
     "target_minimum_percentage_points": 0.1,
-    "target_status": "EXCEEDED"
+    "target_status": "EXCEEDED (note: 13-sample test set has 7.69 pp resolution and overlapping 95% CIs)"
   },
   "reproducibility_commands": {
     "run_unit_tests": "python -m pytest tests/",
