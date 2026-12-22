@@ -187,7 +187,7 @@ export default function AudioUploader({ onAnalyze, loading, selectedModel, setSe
                 </span>
               </div>
               <p className="text-xs mt-1 opacity-80">
-                84.6% Accuracy, 0% FNR. Fine-tuned on training split with vocoder artifact sensitivity.
+                76.92% Accuracy, 14.29% FNR. Improved Four-Block CNN-BiLSTM with calibrated threshold (τ = 0.5162).
               </p>
             </button>
 
@@ -207,7 +207,7 @@ export default function AudioUploader({ onAnalyze, loading, selectedModel, setSe
                 </span>
               </div>
               <p className="text-xs mt-1 opacity-80">
-                46.2% Accuracy. Un-tuned out-of-the-box baseline for fair comparative benchmarking.
+                46.15% Accuracy. Un-tuned out-of-the-box baseline for fair comparative benchmarking.
               </p>
             </button>
           </div>

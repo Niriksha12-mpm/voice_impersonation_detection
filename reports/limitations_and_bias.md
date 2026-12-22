@@ -27,8 +27,9 @@ This report provides an engineering and forensic audit of the **Voice Impersonat
 
 #### 3.1 Neural Vocoder Generalization
 * **In-Distribution vs. Out-of-Distribution Performance:**
-  - **Model B (Fine-Tuned)** achieved **84.62% test accuracy** on held-out test audio from known vocoder families (WaveFake, ElevenLabs, Hume AI).
-  - However, when presented with newly emergent voice cloning algorithms (e.g., zero-shot diffusion vocoders like Stable Audio or Flow-Matching models like Voicebox), detection accuracy may decrease because the specific high-frequency checkerboard artifacts differ.
+  - **Model B (Improved Fine-Tuned)** achieved **76.92% test accuracy** (`95% CI: [53.85%, 100.00%]`), **76.19% balanced accuracy**, **80.00% F1**, **33.33% FPR**, and **14.29% FNR** (6/7 fakes detected, 4/6 reals correctly identified) on the locked 13-segment held-out test split (from 3 parent recordings), compared with **53.85%** for the uncalibrated Colab Model B baseline (`100.00%` FPR) and **46.15%** for Model A.
+  - Fine-tuning on the small local split reduced ranking **ROC-AUC** from **0.9762** (Colab baseline) to **0.7143** (improved checkpoint), illustrating the small-sample trade-off between threshold calibration and ranking separability. Because the test split has only 13 segments (7.69 pp resolution per sample) and overlapping bootstrap confidence intervals, a larger held-out benchmark ($\ge 1{,}000$ utterances) is required for statistically conclusive sub-percentage-point claims.
+  - Additionally, when presented with newly emergent voice cloning algorithms (e.g., zero-shot diffusion vocoders like Stable Audio or Flow-Matching models like Voicebox), detection accuracy may decrease because the specific high-frequency checkerboard artifacts differ.
 * **Vocoder Signature Dependency:** Deepfake detection models can unintentionally overfit to the static spectral filters of specific training vocoders rather than the intrinsic biological traits of human vocal tract physiology.
 
 #### 3.2 Pretrained Baseline (Model A) Failure Mode

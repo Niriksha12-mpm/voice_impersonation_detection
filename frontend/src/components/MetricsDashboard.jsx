@@ -12,9 +12,17 @@ export default function MetricsDashboard({ comparisonData }) {
 
   if (!comparisonData) return null;
 
-  const modelB = comparisonData.model_b_fine_tuned;
+  const modelB = comparisonData.model_b_improved;
+  if (!modelB) return null;
+
   const classWise = modelB.class_wise_metrics;
   const datasetBreakdown = modelB.dataset_accuracy_breakdown;
+
+  const trainLoss = history?.train_loss || [];
+  const valLoss = history?.val_loss || [];
+  const trainAcc = history?.train_accuracy || [];
+  const valAcc = history?.val_accuracy || [];
+  const totalEpochs = history?.epochs?.length || trainLoss.length;
 
   return (
     <div className="space-y-8">
@@ -27,7 +35,7 @@ export default function MetricsDashboard({ comparisonData }) {
           Evaluation Metrics & Convergence Dashboard
         </h2>
         <p className="text-sm text-slate-400 mt-1 max-w-2xl leading-relaxed">
-          Comprehensive breakdown of classification metrics, per-class sensitivity, training progression curves, and dataset-wise accuracy.
+          Per-class sensitivity, training/validation convergence curves, and dataset-wise accuracy for Model B (Improved Fine-Tuned, τ = {modelB.threshold_used}).
         </p>
       </div>
 
@@ -129,40 +137,43 @@ export default function MetricsDashboard({ comparisonData }) {
         </div>
       )}
 
-      {/* Model B Training Loss & Accuracy Progression Curve */}
-      {history && (
+      {/* Model B Training & Validation Progression Curves */}
+      {history && trainLoss.length > 0 && (
         <div className="glass-panel rounded-2xl p-6 sm:p-8 border border-slate-800">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-2">
             <div>
               <div className="text-xs font-mono uppercase text-emerald-400">Optimization Dynamics</div>
               <h3 className="text-lg font-bold text-white">
-                Model B Fine-Tuning Convergence ({history.total_epochs} Epochs)
+                Model B Fine-Tuning Convergence ({totalEpochs} Epochs)
               </h3>
             </div>
             <div className="text-xs font-mono text-slate-400 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-slate-800">
-              Duration: {history.training_time_seconds}s • Final Loss: {history.loss[history.loss.length - 1]}
+              Duration: {history.training_time_seconds}s • Best Epoch: {history.best_epoch} (Val Loss: {history.best_val_loss})
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Loss History Visualizer */}
+            {/* Train Loss History Visualizer */}
             <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
               <div className="text-xs font-mono text-slate-400 mb-3 flex justify-between">
-                <span>Loss Curve (BCEWithLogitsLoss)</span>
-                <span>Initial: {history.loss[0]} → Final: {history.loss[history.loss.length - 1]}</span>
+                <span>Train Loss (BCEWithLogitsLoss)</span>
+                <span>Initial: {trainLoss[0]} → Final: {trainLoss[trainLoss.length - 1]}</span>
               </div>
               <div className="h-36 flex items-end space-x-1.5 pt-4">
-                {history.loss.map((l, idx) => {
-                  const maxL = Math.max(...history.loss, 1.0);
+                {trainLoss.map((l, idx) => {
+                  const maxL = Math.max(...trainLoss, ...valLoss, 1.0);
                   const heightPct = Math.max(10, Math.min(100, (l / maxL) * 100));
+                  const isBest = idx + 1 === history.best_epoch;
                   return (
                     <div
                       key={idx}
                       style={{ height: `${heightPct}%` }}
-                      className="flex-1 bg-cyan-500/70 hover:bg-cyan-400 rounded-t transition-all group relative cursor-pointer"
+                      className={`flex-1 rounded-t transition-all group relative cursor-pointer ${
+                        isBest ? 'bg-emerald-400' : 'bg-cyan-500/70 hover:bg-cyan-400'
+                      }`}
                     >
-                      <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-slate-950 text-[10px] font-mono text-white px-1.5 py-0.5 rounded border border-slate-700 pointer-events-none z-10">
-                        E{idx + 1}: {l}
+                      <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-slate-950 text-[10px] font-mono text-white px-1.5 py-0.5 rounded border border-slate-700 pointer-events-none z-10 whitespace-nowrap">
+                        E{idx + 1}: {l}{valLoss[idx] !== undefined ? ` (Val ${valLoss[idx]})` : ''}
                       </div>
                     </div>
                   );
@@ -170,34 +181,33 @@ export default function MetricsDashboard({ comparisonData }) {
               </div>
               <div className="flex justify-between text-[10px] font-mono text-slate-500 mt-2">
                 <span>Epoch 1</span>
-                <span>Epoch {history.total_epochs}</span>
+                <span>Best: E{history.best_epoch}</span>
+                <span>Epoch {totalEpochs}</span>
               </div>
             </div>
 
-            {/* Accuracy History Visualizer */}
+            {/* Train Accuracy History Visualizer */}
             <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
               <div className="text-xs font-mono text-slate-400 mb-3 flex justify-between">
                 <span>Training Accuracy Curve</span>
-                <span>Initial: {history.train_accuracy[0]}% → Peak: {Math.max(...history.train_accuracy)}%</span>
+                <span>Initial: {trainAcc[0]}% → Peak: {Math.max(...trainAcc)}%</span>
               </div>
               <div className="h-36 flex items-end space-x-1.5 pt-4">
-                {history.train_accuracy.map((acc, idx) => {
-                  return (
-                    <div
-                      key={idx}
-                      style={{ height: `${Math.max(10, acc)}%` }}
-                      className="flex-1 bg-emerald-500/70 hover:bg-emerald-400 rounded-t transition-all group relative cursor-pointer"
-                    >
-                      <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-slate-950 text-[10px] font-mono text-white px-1.5 py-0.5 rounded border border-slate-700 pointer-events-none z-10">
-                        E{idx + 1}: {acc}%
-                      </div>
+                {trainAcc.map((acc, idx) => (
+                  <div
+                    key={idx}
+                    style={{ height: `${Math.max(10, acc)}%` }}
+                    className="flex-1 bg-emerald-500/70 hover:bg-emerald-400 rounded-t transition-all group relative cursor-pointer"
+                  >
+                    <div className="opacity-0 group-hover:opacity-100 absolute -top-7 left-1/2 -translate-x-1/2 bg-slate-950 text-[10px] font-mono text-white px-1.5 py-0.5 rounded border border-slate-700 pointer-events-none z-10 whitespace-nowrap">
+                      E{idx + 1}: {acc}%{valAcc[idx] !== undefined ? ` (Val ${valAcc[idx]}%)` : ''}
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
               <div className="flex justify-between text-[10px] font-mono text-slate-500 mt-2">
                 <span>Epoch 1</span>
-                <span>Epoch {history.total_epochs}</span>
+                <span>Epoch {totalEpochs}</span>
               </div>
             </div>
           </div>
